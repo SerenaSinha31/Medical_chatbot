@@ -1,94 +1,148 @@
+"""Streamlit web UI connected to the upgraded Hybrid RAG engine."""
+
+from __future__ import annotations
+
 import os
+from typing import Any
+
 import streamlit as st
 
-from langchain.embeddings import HuggingFaceEmbeddings
-from langchain.chains import RetrievalQA
+from rag_pipeline import (
+    detect_default_provider,
+    get_default_gemini_model,
+    get_default_hf_model,
+    load_environment,
+    load_vectorstore,
+    stream_answer,
+)
 
-from langchain_community.vectorstores import FAISS
-from langchain_core.prompts import PromptTemplate
-from langchain_huggingface import HuggingFaceEndpoint
-
-## Uncomment the following files if you're not using pipenv as your virtual environment manager
-#from dotenv import load_dotenv, find_dotenv
-#load_dotenv(find_dotenv())
+load_environment()
 
 
-DB_FAISS_PATH="vectorstore/db_faiss"
 @st.cache_resource
 def get_vectorstore():
-    embedding_model=HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
-    db=FAISS.load_local(DB_FAISS_PATH, embedding_model, allow_dangerous_deserialization=True)
-    return db
+    """Load and cache the Hybrid RAG engine across Streamlit reruns."""
+    return load_vectorstore()
 
 
-def set_custom_prompt(custom_prompt_template):
-    prompt=PromptTemplate(template=custom_prompt_template, input_variables=["context", "question"])
-    return prompt
+def render_sources(sources: list[dict[str, Any]]) -> None:
+    """Display retrieved encyclopedia excerpts inside a collapsible expander."""
+    if not sources:
+        return
+    with st.expander(f"Evidence & Sources ({len(sources)} passages)"):
+        for idx, src in enumerate(sources, start=1):
+            score_txt = (
+                f" · {round(src['score'] * 100)}% match"
+                if isinstance(src.get("score"), float)
+                else ""
+            )
+            method_txt = f" ({src.get('retrieval_method', 'hybrid')})"
+            st.markdown(f"**{idx}. {src['source']} — Page {src['page']}{score_txt}{method_txt}**")
+            st.caption(src["excerpt"])
 
 
-def load_llm(huggingface_repo_id, HF_TOKEN):
-    llm=HuggingFaceEndpoint(
-        repo_id=huggingface_repo_id,
-        temperature=0.5,
-        model_kwargs={"token":HF_TOKEN,
-                      "max_length":"512"}
+def main() -> None:
+    load_environment()
+    st.set_page_config(
+        page_title="MediBot — Clinical Reference Assistant",
+        page_icon="🩺",
+        layout="centered",
     )
-    return llm
+    st.title("🩺 MediBot — Clinical Reference Assistant")
+    st.info(
+        "Answers are grounded in *The Gale Encyclopedia of Medicine (2nd Ed.)* for "
+        "informational purposes only and do not constitute professional medical advice."
+    )
 
+    default_provider = detect_default_provider()
+    provider_options = ["Google Gemini (Recommended)", "HuggingFace"]
+    default_index = 0 if default_provider == "gemini" else 1
 
-def main():
-    st.title("Ask Chatbot!")
+    with st.sidebar:
+        st.header("Settings")
+        provider_label = st.selectbox("LLM Provider", provider_options, index=default_index)
+        provider = "gemini" if provider_label.startswith("Google Gemini") else "huggingface"
 
-    if 'messages' not in st.session_state:
+        if provider == "gemini":
+            model_name = st.text_input("Model", value=get_default_gemini_model())
+            env_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
+            api_key = st.text_input("Gemini API Key", value=env_key, type="password")
+        else:
+            model_name = st.text_input("Model", value=get_default_hf_model())
+            env_key = os.environ.get("HF_TOKEN") or ""
+            api_key = st.text_input("HuggingFace Token", value=env_key, type="password")
+
+        st.caption("Keys in `.env` are loaded automatically.")
+        retrieval_mode = st.selectbox(
+            "Retrieval Strategy",
+            options=["hybrid", "semantic", "keyword"],
+            index=0,
+            format_func=lambda m: {
+                "hybrid": "Hybrid (FAISS + TF-IDF)",
+                "semantic": "Semantic (FAISS)",
+                "keyword": "Keyword (TF-IDF)",
+            }[m],
+        )
+        top_k = st.slider("Retrieved context chunks (k)", min_value=1, max_value=8, value=5)
+
+        if st.button("Clear chat", use_container_width=True):
+            st.session_state.messages = []
+            st.rerun()
+
+    if "messages" not in st.session_state:
         st.session_state.messages = []
 
     for message in st.session_state.messages:
-        st.chat_message(message['role']).markdown(message['content'])
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+            if message["role"] == "assistant":
+                render_sources(message.get("sources", []))
 
-    prompt=st.chat_input("Pass your prompt here")
+    prompt = st.chat_input("Ask a medical question...")
+    if not prompt:
+        return
 
-    if prompt:
-        st.chat_message('user').markdown(prompt)
-        st.session_state.messages.append({'role':'user', 'content': prompt})
+    if not api_key.strip():
+        key_name = "GEMINI_API_KEY" if provider == "gemini" else "HF_TOKEN"
+        st.warning(f"Please provide a `{key_name}` in the sidebar or `.env` file to continue.")
+        st.stop()
 
-        CUSTOM_PROMPT_TEMPLATE = """
-                Use the pieces of information provided in the context to answer user's question.
-                If you dont know the answer, just say that you dont know, dont try to make up an answer. 
-                Dont provide anything out of the given context
+    try:
+        engine = get_vectorstore()
+    except Exception as exc:
+        st.error(f"Failed to load vector store: {exc}")
+        st.stop()
 
-                Context: {context}
-                Question: {question}
+    prior_messages = list(st.session_state.messages)
+    st.session_state.messages.append({"role": "user", "content": prompt, "sources": []})
+    with st.chat_message("user"):
+        st.markdown(prompt)
 
-                Start the answer directly. No small talk please.
-                """
-        
-        HUGGINGFACE_REPO_ID="mistralai/Mistral-7B-Instruct-v0.3"
-        HF_TOKEN=os.environ.get("HF_TOKEN")
-
-        try: 
-            vectorstore=get_vectorstore()
-            if vectorstore is None:
-                st.error("Failed to load the vector store")
-
-            qa_chain=RetrievalQA.from_chain_type(
-                llm=load_llm(huggingface_repo_id=HUGGINGFACE_REPO_ID, HF_TOKEN=HF_TOKEN),
-                chain_type="stuff",
-                retriever=vectorstore.as_retriever(search_kwargs={'k':3}),
-                return_source_documents=True,
-                chain_type_kwargs={'prompt':set_custom_prompt(CUSTOM_PROMPT_TEMPLATE)}
+    with st.chat_message("assistant"):
+        try:
+            token_stream, sources = stream_answer(
+                vectorstore=engine,
+                question=prompt,
+                provider=provider,
+                api_key=api_key.strip(),
+                model=model_name.strip() or None,
+                chat_history=prior_messages,
+                k=top_k,
+                mode=retrieval_mode,
             )
+            full_response = st.write_stream(token_stream)
+            if not isinstance(full_response, str):
+                full_response = str(full_response)
+            if not full_response.strip():
+                st.warning("No response text was returned by the model.")
+                return
+            render_sources(sources)
+            st.session_state.messages.append(
+                {"role": "assistant", "content": full_response, "sources": sources}
+            )
+        except Exception as exc:
+            st.error(f"Error generating response: {exc}")
 
-            response=qa_chain.invoke({'query':prompt})
-
-            result=response["result"]
-            source_documents=response["source_documents"]
-            result_to_show=result+"\nSource Docs:\n"+str(source_documents)
-            #response="Hi, I am MediBot!"
-            st.chat_message('assistant').markdown(result_to_show)
-            st.session_state.messages.append({'role':'assistant', 'content': result_to_show})
-
-        except Exception as e:
-            st.error(f"Error: {str(e)}")
 
 if __name__ == "__main__":
     main()

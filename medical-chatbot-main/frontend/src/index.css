@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  --bg-app: light-dark(#f4f7f9, #0b1117);
+  --bg-card: light-dark(#ffffff, #121a23);
+  --bg-subtle: light-dark(#eef2f6, #182330);
+  --bg-hover: light-dark(#e5ecf3, #1e2c3c);
+  --border-line: light-dark(#dbe3ec, #253344);
+  --text-ink: light-dark(#0f172a, #e6edf5);
+  --text-muted: light-dark(#475569, #94a3b8);
+  --brand: light-dark(#0d9488, #2dd4bf);
+  --brand-strong: light-dark(#0f766e, #14b8a6);
+  --brand-soft: light-dark(rgba(13, 148, 136, 0.12), rgba(45, 212, 191, 0.14));
+  --brand-ink: light-dark(#ffffff, #042f2e);
+  --danger-ink: light-dark(#dc2626, #f87171);
+  --danger-soft: light-dark(rgba(220, 38, 38, 0.1), rgba(248, 113, 113, 0.15));
+  --info-bg: light-dark(#eff6ff, #112238);
+  --info-line: light-dark(#bfdbfe, #1e3a5f);
+  --info-ink: light-dark(#1e3a8a, #93c5fd);
+}
+
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-card: var(--bg-card);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-line: var(--border-line);
+  --color-ink: var(--text-ink);
+  --color-muted: var(--text-muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-danger: var(--danger-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-bg: var(--info-bg);
+  --color-info-line: var(--info-line);
+  --color-info-ink: var(--info-ink);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgba(9, 14, 23, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.cite-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.42rem;
+  margin: 0 0.1rem;
+  border-radius: 0.35rem;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 600;
+  vertical-align: baseline;
+}
+
+.prose-clinical > :first-child {
+  margin-top: 0;
+}
+
+.prose-clinical > :last-child {
+  margin-bottom: 0;
+}
+
+.prose-clinical h1,
+.prose-clinical h2,
+.prose-clinical h3,
+.prose-clinical h4 {
+  margin-top: 0.9rem;
+  margin-bottom: 0.35rem;
+  font-weight: 650;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.prose-clinical p {
+  margin: 0.45rem 0;
+  line-height: 1.6;
+}
+
+.prose-clinical ul,
+.prose-clinical ol {
+  margin: 0.45rem 0;
+  padding-left: 1.3rem;
+}
+
+.prose-clinical ul {
+  list-style-type: disc;
+}
+
+.prose-clinical ol {
+  list-style-type: decimal;
+}
+
+.prose-clinical li {
+  margin: 0.25rem 0;
+  line-height: 1.55;
+}
+
+.prose-clinical code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--bg-subtle);
+}
+
+.prose-clinical blockquote {
+  margin: 0.6rem 0;
+  padding: 0.4rem 0.85rem;
+  border-left: 3px solid var(--brand);
+  background: var(--bg-subtle);
+  border-radius: 0 0.4rem 0.4rem 0;
+}
+
+.prose-clinical table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.65rem 0;
+  font-size: 0.875rem;
+}
+
+.prose-clinical th,
+.prose-clinical td {
+  border: 1px solid var(--border-line);
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.prose-clinical th {
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
