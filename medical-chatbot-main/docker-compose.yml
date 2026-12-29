@@ -1,0 +1,11 @@
+services:
+  medibot:
+    build: .
+    container_name: medibot-evidencelens
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped

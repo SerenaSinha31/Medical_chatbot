@@ -211,9 +211,10 @@ export function SettingsDialog({
                 onChange={(e) => setRetrievalMode(e.target.value as RetrievalMode)}
                 className="rounded-lg border border-line bg-subtle px-3 py-2 text-sm text-ink"
               >
-                <option value="hybrid">Hybrid (FAISS + TF-IDF)</option>
+                <option value="hybrid_rerank">Hybrid + BGE Reranker</option>
+                <option value="hybrid">Hybrid (FAISS + BM25)</option>
                 <option value="semantic">Semantic (FAISS only)</option>
-                <option value="keyword">Keyword (TF-IDF only)</option>
+                <option value="keyword">Keyword (BM25 only)</option>
               </select>
             </div>
 

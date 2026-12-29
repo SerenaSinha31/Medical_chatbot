@@ -24,6 +24,9 @@ dist/
 *.tsbuildinfo
 .vite/
 
+# Logs
+logs/
+
 # OS files
 .DS_Store
 Thumbs.db

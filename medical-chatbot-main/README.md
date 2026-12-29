@@ -1,8 +1,17 @@
-# MediBot — Clinical Reference RAG Chatbot
+# MediBot EvidenceLens — Multimodal Medical RAG Chatbot
 
-A full-stack Retrieval-Augmented Generation (RAG) medical reference application built with **FastAPI**, **React 19 + TypeScript + Vite + Tailwind CSS v4**, **Hybrid RAG (FAISS Dense Semantic + TF-IDF Lexical + Reciprocal Rank Fusion)**, and **Google Gemini** (`gemini-3.5-flash-lite` via `google-genai`, with HuggingFace Inference API fallback), grounded in *The Gale Encyclopedia of Medicine (2nd Ed.)*.
+A full-stack **Multimodal Retrieval-Augmented Generation (RAG)** medical reference prototype built with **FastAPI**, **React 19 + TypeScript + Vite + Tailwind CSS v4**, **Hybrid RAG (FAISS Dense Semantic + BM25Okapi Lexical + Reciprocal Rank Fusion + BGE Cross-Encoder Reranking)**, **Claim-Level Citation Verification**, **Safety & Consent Gates**, and **Google Gemini** (`gemini-3.5-flash-lite` via `google-genai` with `store=false`, plus HuggingFace Inference API fallback), grounded in *The Gale Encyclopedia of Medicine (2nd Ed.)*.
 
-> **Disclaimer:** This project is for educational and informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment.
+> **Disclaimer:** Treat **MediBot EvidenceLens** as a medical reference prototype. Safety gates, evidence sufficiency checks, and claim-level citation checks reduce hallucination and omission risks, **but they do not establish clinical reliability without formal clinical validation.**
+
+---
+
+## Key Features
+
+- **Safety Gates & Two-Step Report Confirmation:** Dedicated crisis detection (Tele-MANAS `14416`), CAP/CLSI GP47 critical lab threshold checks with unit validation, explicit consent before upload, ephemeral server memory with `DELETE /api/reports/{id}`, and editable value confirmation before RAG.
+- **Hybrid Retrieval + Cross-Encoder Reranking:** Combines **FAISS** dense semantic search and **BM25Okapi** (`vectorstore/bm25_index.pkl`) via RRF, followed by **BGE Cross-Encoder** reranking (`Top 30 -> Top 5`), startup `index_manifest.json` lock, and evidence sufficiency checks.
+- **Claim-Level Citation Check & Interactive Evidence Panel:** Second Gemini call (`store=false`) checks claims against retrieved passages (`"Claims checked against sources"`), clickable `[p. N]` badges open the Evidence & Claim Inspector, and thumbs-up/down feedback is persisted via `POST /api/feedback`.
+- **Evaluation Dashboard (`Eval` tab / `GET /api/eval/summary`):** Side-by-side comparison of `Semantic Only`, `Hybrid (FAISS + BM25)`, and `Hybrid + Reranking` against Phase 1 baseline across all 7 metrics (`Recall@5`, `nDCG@5`, `Citation Accuracy`, `Answer Faithfulness`, `Appropriate Abstention`, `Urgent-Case Detection`, `Response Latency`) plus live `/api/metrics` runtime telemetry.
 
 ---
 
@@ -30,18 +39,28 @@ Then open in your browser:
    ```
 Then open **`http://localhost:5173`** in your browser.
 
+### Option 3: Docker Deployment
+From `medical-chatbot-main/` (ensure `medical-chatbot-main/.env` exists):
+```powershell
+cd medical-chatbot-main
+docker compose up --build
+```
+Then open **`http://127.0.0.1:8000`** in your browser (`GET /api/health` is wired as the container `HEALTHCHECK`).
+
 ---
 
 ## Architecture
 
-- **`backend/`**: FastAPI server (`main.py`), Hybrid RAG engine (`rag_engine.py`), Gemini/HuggingFace LLM service (`llm_service.py`), Pydantic v2 schemas (`schemas.py`), and environment config (`config.py`).
-- **`frontend/`**: Production **React 19 + TypeScript + Vite + Tailwind CSS v4** SPA (`src/components/`, `src/hooks/`, `src/services/`) with SSE token streaming, inline `[p. N]` citations, Evidence & Sources accordion with match scores, Encyclopedia Search tab, multi-session chat history, and System/Light/Dark appearance settings.
-- **`rag_pipeline.py`, `medibot.py`, `connect_memory_with_llm.py`**: Unified backwards-compatible facade, optional Streamlit UI, and interactive CLI all powered by the same Hybrid RAG engine.
+- **`backend/`**: FastAPI server (`main.py`), Hybrid RAG + BGE Reranker (`rag_engine.py`), Claim-Level Citation Verifier (`citation_verifier.py`), Safety Gates (`safety.py`), Multimodal Report Extractor (`report_extractor.py`), Privacy-Safe Monitoring (`monitoring.py`), Gemini/HuggingFace LLM service (`llm_service.py`), Pydantic v2 schemas (`schemas.py`), and environment config (`config.py`).
+- **`frontend/`**: Production **React 19 + TypeScript + Vite + Tailwind CSS v4** SPA (`src/components/`, `src/hooks/`, `src/services/`) with SSE token streaming, Consent Modal & Report Confirmation table, Interactive Evidence & Claim Inspector (`EvidencePanel.tsx`), Evaluation Dashboard (`EvalDashboardView.tsx`), Encyclopedia Search tab, multi-session chat history, and System/Light/Dark appearance settings.
+- **`ingestion/` & `eval/`**: Docling + licence-validated multi-source ingestion (`build_index.py`, `sources_manifest.yaml`) and automated 7-metric evaluation harness (`run_eval.py`, `dataset.jsonl`, `results/`).
 
 ---
 
 ## Documentation
 
+- [MediBot EvidenceLens — Full Implementation Plan](docs/evidencelens-implementation-plan.md)
+- [Architecture & How MediBot Works](docs/architecture.md)
 - [Smart AI Medical Assistant & Multimodal Uploads Plan](docs/smart-ai-implementation-plan.md)
 
 ---

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -36,12 +36,67 @@ class AttachmentItem(BaseModel):
         return raw
 
 
+class LabValueItem(BaseModel):
+    analyte: str = Field(min_length=1, max_length=120)
+    value: str = Field(default="", max_length=120)
+    unit: str = Field(default="", max_length=60)
+    reference_range: str = Field(default="", max_length=120)
+    flag: Literal["normal", "high", "low", "critical", "unknown"] = "unknown"
+    notes: str = Field(default="", max_length=300)
+
+
+class ReportExtractRequest(BaseModel):
+    attachment: AttachmentItem
+    consent_accepted: bool = False
+    api_key: str | None = None
+    model: str | None = None
+
+
+class ReportExtractResponse(BaseModel):
+    report_id: str
+    filename: str
+    summary: str
+    values: list[LabValueItem]
+    extraction_ms: int
+    privacy_note: str
+
+
+class ReportDeleteResponse(BaseModel):
+    deleted: bool
+    report_id: str
+
+
 class SourceItem(BaseModel):
     source: str
     page: int | str
     excerpt: str
     score: float = Field(ge=0.0, le=1.0)
     retrieval_method: str
+    title: str = ""
+    section: str = ""
+    date: str = ""
+    url: str = ""
+    licence: str = ""
+    citation_id: str = ""
+    display_label: str = ""
+
+
+class ClaimVerdictItem(BaseModel):
+    claim: str
+    status: str
+    supporting_pages: list[int] = Field(default_factory=list)
+    evidence_quote: str = ""
+
+
+class VerificationSummary(BaseModel):
+    checked: bool = False
+    passed: bool = False
+    all_claims_supported: bool = False
+    retried: bool = False
+    declined: bool = False
+    label: str = ""
+    invalid_cited_pages: list[int] = Field(default_factory=list)
+    claims: list[ClaimVerdictItem] = Field(default_factory=list)
 
 
 class ChatRequest(BaseModel):
@@ -51,9 +106,13 @@ class ChatRequest(BaseModel):
     model: str | None = None
     api_key: str | None = None
     k: int = Field(default=5, ge=1, le=10)
-    retrieval_mode: Literal["hybrid", "semantic", "keyword"] = "hybrid"
-    answer_mode: Literal["assistant", "strict"] = "assistant"
+    retrieval_mode: Literal["hybrid_rerank", "hybrid", "semantic", "keyword"] = "hybrid"
+    answer_mode: Literal["assistant", "strict"] = "strict"
+    verify_citations: bool = True
     attachments: list[AttachmentItem] = Field(default_factory=list, max_length=3)
+    consent_accepted: bool = False
+    report_id: str | None = None
+    confirmed_report_values: list[LabValueItem] = Field(default_factory=list)
 
 
 class ChatResponse(BaseModel):
@@ -63,7 +122,11 @@ class ChatResponse(BaseModel):
     provider: str
     model: str
     retrieval_mode: str
-    answer_mode: str = "assistant"
+    answer_mode: str = "strict"
+    safety_status: Literal["safe", "urgent_medical", "crisis"] = "safe"
+    triage_status: Literal["medical", "emergency", "crisis", "out_of_scope", "uncertain", "triage_error"] | None = None
+    unrecognized_units: list[str] = Field(default_factory=list)
+    verification: VerificationSummary | None = None
     retrieval_ms: int
     latency_ms: int
 
@@ -71,7 +134,7 @@ class ChatResponse(BaseModel):
 class SearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000)
     k: int = Field(default=6, ge=1, le=20)
-    retrieval_mode: Literal["hybrid", "semantic", "keyword"] = "hybrid"
+    retrieval_mode: Literal["hybrid_rerank", "hybrid", "semantic", "keyword"] = "hybrid"
 
 
 class SearchResponse(BaseModel):
@@ -92,3 +155,42 @@ class HealthResponse(BaseModel):
     gemini_configured: bool
     huggingface_configured: bool
     embedding_model: str
+    reranker_model: str = ""
+    manifest_verified: bool = False
+    indexed_sources: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class FeedbackRequest(BaseModel):
+    message_id: str = Field(min_length=1, max_length=128)
+    rating: Literal["up", "down"]
+    reason: Literal[
+        "helpful",
+        "inaccurate",
+        "missing_citation",
+        "unclear",
+        "safety_concern",
+        "other",
+    ] | None = None
+
+
+class FeedbackResponse(BaseModel):
+    recorded: bool
+    message_id: str
+    rating: Literal["up", "down"]
+
+
+class MetricsResponse(BaseModel):
+    uptime_seconds: float
+    total_requests: int
+    safety: dict[str, int]
+    claim_verification: dict[str, int]
+    latency_ms: dict[str, float]
+    feedback: dict[str, Any]
+    source_versions: list[dict[str, Any]]
+    index_manifest: dict[str, Any]
+
+
+class EvalSummaryResponse(BaseModel):
+    latest: dict[str, Any] | None = None
+    baseline: dict[str, Any] | None = None
+    available_runs: list[str] = Field(default_factory=list)

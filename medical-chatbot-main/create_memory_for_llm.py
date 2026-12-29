@@ -1,4 +1,4 @@
-"""Build the FAISS vector store from PDF documents in data/."""
+"""Build the FAISS + BM25 vector store from PDF documents (delegates to ingestion/build_index.py)."""
 
 from __future__ import annotations
 
@@ -60,6 +60,7 @@ def build_vectorstore(
 
 def main() -> None:
     load_environment()
+    print("Note: For multi-source Docling + BM25 + index_manifest.json builds, use ingestion/build_index.py.")
     build_vectorstore()
 
 

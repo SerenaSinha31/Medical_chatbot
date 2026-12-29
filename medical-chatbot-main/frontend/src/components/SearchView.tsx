@@ -32,7 +32,7 @@ function highlightQuery(text: string, query: string): React.ReactNode {
 
 export function SearchView({ onAskAboutPassage }: SearchViewProps) {
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<RetrievalMode>("hybrid");
+  const [mode, setMode] = useState<RetrievalMode>("hybrid_rerank");
   const [limit, setLimit] = useState(6);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +77,7 @@ export function SearchView({ onAskAboutPassage }: SearchViewProps) {
             aria-label="Search mode"
             className="rounded-lg border border-line bg-card px-3 py-2.5 text-sm text-ink"
           >
+            <option value="hybrid_rerank">Hybrid + Reranker</option>
             <option value="hybrid">Hybrid</option>
             <option value="semantic">Semantic</option>
             <option value="keyword">Keyword</option>
@@ -127,7 +128,8 @@ export function SearchView({ onAskAboutPassage }: SearchViewProps) {
                   >
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-ink">
-                        {item.source} — Page {item.page}
+                        {item.display_label ||
+                          (item.page !== "" ? `${item.source} — Page ${item.page}` : item.source)}
                       </span>
                       <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-xs font-medium text-brand">
                         {matchPct}% match · {item.retrieval_method}
@@ -141,7 +143,7 @@ export function SearchView({ onAskAboutPassage }: SearchViewProps) {
                         type="button"
                         onClick={() =>
                           onAskAboutPassage(
-                            `Explain the clinical details from page ${item.page} regarding: ${result.query}`,
+                            `Explain the clinical details from ${item.display_label || item.source} regarding: ${result.query}`,
                           )
                         }
                         className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors cursor-pointer"

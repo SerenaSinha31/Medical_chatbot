@@ -1,5 +1,13 @@
 import { ExternalLink, Menu, SlidersHorizontal } from "lucide-react";
-import type { AnswerMode, RetrievalMode, WorkspaceView } from "../types/api";
+import type { AnswerMode, HealthResponse, RetrievalMode, WorkspaceView } from "../types/api";
+
+const SOURCE_SHORT_LABELS: Record<string, string> = {
+  who_guidelines: "WHO",
+  icmr_guidelines: "ICMR",
+  medlineplus_topics: "MedlinePlus",
+  pmc_open_access: "PMC",
+  gale_encyclopedia: "Gale",
+};
 
 interface TopbarProps {
   onOpenSidebar: () => void;
@@ -8,6 +16,7 @@ interface TopbarProps {
   model: string;
   retrievalMode: RetrievalMode;
   answerMode: AnswerMode;
+  health?: HealthResponse | null;
   onOpenSettings: () => void;
 }
 
@@ -18,8 +27,17 @@ export function Topbar({
   model,
   retrievalMode,
   answerMode,
+  health,
   onOpenSettings,
 }: TopbarProps) {
+  const activeLabels = (health?.indexed_sources ?? [])
+    .filter((s) => s.chunk_count > 0)
+    .map((s) => SOURCE_SHORT_LABELS[s.source_id] ?? s.title);
+
+  const groundingText =
+    activeLabels.length > 0 && health?.index_loaded
+      ? `Grounded in ${activeLabels.join(", ")} · ${health.total_chunks.toLocaleString()} indexed passages`
+      : "Grounded in WHO, MedlinePlus, PMC & Gale Medical Reference";
   return (
     <header className="flex items-center justify-between gap-3 border-b border-line bg-card px-5 py-3">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -33,11 +51,13 @@ export function Topbar({
         </button>
         <div className="min-w-0">
           <h1 className="truncate text-sm font-semibold text-ink sm:text-base">
-            {activeView === "chat" ? chatTitle : "Encyclopedia Search"}
+            {activeView === "chat"
+              ? chatTitle
+              : activeView === "search"
+                ? "Encyclopedia Search"
+                : "Evaluation Dashboard"}
           </h1>
-          <p className="truncate text-xs text-muted">
-            Grounded in The Gale Encyclopedia of Medicine (2nd Ed.)
-          </p>
+          <p className="truncate text-xs text-muted">{groundingText}</p>
         </div>
       </div>
 

@@ -1,7 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Image as ImageIcon, Paperclip, Send, Square, X } from "lucide-react";
-import type { AnswerMode, AttachmentPayload, ChatMessage, RetrievalMode } from "../types/api";
+import { Loader2, Paperclip, Send, Square } from "lucide-react";
+import type {
+  ActiveReport,
+  AnswerMode,
+  ChatMessage,
+  FeedbackRating,
+  FeedbackReason,
+  HealthResponse,
+  LabValueItem,
+  RetrievalMode,
+} from "../types/api";
+
+const SOURCE_SHORT_LABELS: Record<string, string> = {
+  who_guidelines: "WHO",
+  icmr_guidelines: "ICMR",
+  medlineplus_topics: "MedlinePlus",
+  pmc_open_access: "PMC",
+  gale_encyclopedia: "Gale",
+};
+import type { CiteClickTarget } from "./MarkdownBody";
 import { MessageCard } from "./MessageCard";
+import { ReportConfirmationCard } from "./ReportConfirmationCard";
 
 const STARTER_PROMPTS = [
   {
@@ -34,14 +53,20 @@ interface ChatViewProps {
   onRetrievalModeChange: (mode: RetrievalMode) => void;
   answerMode: AnswerMode;
   onAnswerModeChange: (mode: AnswerMode) => void;
-  attachments: AttachmentPayload[];
-  onAddAttachments: (files: FileList) => void;
-  onRemoveAttachment: (index: number) => void;
-  attachmentError: string | null;
+  activeReport: ActiveReport | null;
+  extractingReport: boolean;
+  reportError: string | null;
+  onRequestUpload: () => void;
+  onUpdateReportValues: (values: LabValueItem[]) => void;
+  onToggleReportConfirm: (confirmed: boolean) => void;
+  onDeleteReport: () => void;
   isStreaming: boolean;
+  health?: HealthResponse | null;
   onSend: (overrideText?: string) => void;
   onStop: () => void;
   onRegenerate: () => void;
+  onInspectEvidence?: (message: ChatMessage, target?: CiteClickTarget) => void;
+  onFeedback?: (messageId: string, rating: FeedbackRating, reason?: FeedbackReason) => void;
 }
 
 export function ChatView({
@@ -52,18 +77,23 @@ export function ChatView({
   onRetrievalModeChange,
   answerMode,
   onAnswerModeChange,
-  attachments,
-  onAddAttachments,
-  onRemoveAttachment,
-  attachmentError,
+  activeReport,
+  extractingReport,
+  reportError,
+  onRequestUpload,
+  onUpdateReportValues,
+  onToggleReportConfirm,
+  onDeleteReport,
   isStreaming,
+  health,
   onSend,
   onStop,
   onRegenerate,
+  onInspectEvidence,
+  onFeedback,
 }: ChatViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
 
   useEffect(() => {
@@ -91,7 +121,11 @@ export function ChatView({
     if (m.role === "assistant") lastAssistantIdx = idx;
   });
 
-  const canSubmit = draft.trim().length > 0 || attachments.length > 0;
+  const needsReportConfirmation = Boolean(activeReport && !activeReport.confirmed);
+  const canSubmit =
+    !needsReportConfirmation &&
+    !extractingReport &&
+    (draft.trim().length > 0 || Boolean(activeReport?.confirmed));
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="Clinical chat">
@@ -109,10 +143,33 @@ export function ChatView({
               Ask any medical question or upload a report
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm text-muted">
-              MediBot combines 7,079 indexed passages from{" "}
-              <em>The Gale Encyclopedia of Medicine</em> with clinical AI reasoning and supports
-              lab reports, prescriptions, and PDFs.
+              MediBot combines{" "}
+              {(health?.total_chunks ?? 7517).toLocaleString()} indexed passages across multiple
+              medical references with clinical AI reasoning and two-step report value confirmation.
             </p>
+
+            {(() => {
+              const activeSources = (health?.indexed_sources ?? []).filter(
+                (s) => s.chunk_count > 0,
+              );
+              if (activeSources.length === 0) return null;
+              return (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                  {activeSources.map((src) => (
+                    <span
+                      key={src.source_id}
+                      title={`${src.title} · ${src.chunk_count.toLocaleString()} chunks`}
+                      className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-medium text-ink"
+                    >
+                      <span>{SOURCE_SHORT_LABELS[src.source_id] ?? src.title}</span>
+                      <span className="font-mono text-[10px] text-muted">
+                        {src.chunk_count.toLocaleString()}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
 
             <div className="mt-6 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
               {STARTER_PROMPTS.map((item) => (
@@ -138,6 +195,8 @@ export function ChatView({
                 isStreaming={isStreaming}
                 onRegenerate={onRegenerate}
                 onSelectFollowUp={(q) => onSend(q)}
+                onInspectEvidence={onInspectEvidence}
+                onFeedback={onFeedback}
               />
             ))}
           </div>
@@ -151,36 +210,32 @@ export function ChatView({
         }}
         className="px-4 pb-3 pt-2 sm:px-6"
       >
+        {extractingReport && (
+          <div className="mx-auto mb-2.5 flex max-w-3xl items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs text-muted shadow-xs">
+            <Loader2 className="h-4 w-4 animate-spin text-brand" />
+            <span>Extracting lab values from report (store=false)…</span>
+          </div>
+        )}
+
+        {activeReport && (
+          <ReportConfirmationCard
+            report={activeReport}
+            onUpdateValues={onUpdateReportValues}
+            onToggleConfirm={onToggleReportConfirm}
+            onDeleteReport={onDeleteReport}
+          />
+        )}
+
         <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-card p-3 shadow-md">
-          {attachments.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-2">
-              {attachments.map((att, idx) => (
-                <span
-                  key={`${att.name}-${idx}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-2.5 py-1 text-xs text-ink"
-                >
-                  {att.mime_type === "application/pdf" ? (
-                    <FileText className="h-3.5 w-3.5 text-brand" />
-                  ) : (
-                    <ImageIcon className="h-3.5 w-3.5 text-brand" />
-                  )}
-                  <span className="max-w-44 truncate">{att.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveAttachment(idx)}
-                    className="rounded p-0.5 text-muted hover:bg-danger-soft hover:text-danger cursor-pointer"
-                    aria-label={`Remove ${att.name}`}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
+          {reportError && (
+            <div className="mb-2 rounded-lg bg-danger-soft px-3 py-1.5 text-xs text-danger">
+              {reportError}
             </div>
           )}
 
-          {attachmentError && (
-            <div className="mb-2 rounded-lg bg-danger-soft px-3 py-1.5 text-xs text-danger">
-              {attachmentError}
+          {needsReportConfirmation && (
+            <div className="mb-2 rounded-lg bg-amber-500/12 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300">
+              Please click <strong>Confirm Values</strong> (or <strong>Delete Report</strong>) above before sending.
             </div>
           )}
 
@@ -195,36 +250,22 @@ export function ChatView({
                 if (canSubmit) onSend();
               }
             }}
-            placeholder="Ask a medical question or attach a prescription, lab image, or PDF…"
+            placeholder="Ask a medical question or attach a lab report / PDF…"
             aria-label="Medical question"
             className="max-h-44 min-h-7 w-full resize-none bg-transparent px-1.5 py-1 text-sm text-ink placeholder:text-muted focus:outline-none"
-          />
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,application/pdf"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files && e.target.files.length > 0) {
-                onAddAttachments(e.target.files);
-                e.target.value = "";
-              }
-            }}
           />
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isStreaming || attachments.length >= 3}
+                onClick={onRequestUpload}
+                disabled={isStreaming || extractingReport}
                 className="inline-flex items-center gap-1.5 rounded-md border border-line bg-subtle px-2.5 py-1 text-xs font-medium text-ink hover:border-brand disabled:opacity-50 cursor-pointer"
-                title="Attach image or PDF (max 3 files, 10 MB each)"
+                title="Upload medical report (requires consent)"
               >
                 <Paperclip className="h-3.5 w-3.5 text-brand" />
-                <span>Attach</span>
+                <span>Attach Report</span>
               </button>
 
               <label className="inline-flex items-center gap-1.5 text-xs text-muted">
@@ -248,9 +289,10 @@ export function ChatView({
                   aria-label="Retrieval mode"
                   className="rounded-md border border-line bg-subtle px-2 py-1 text-xs text-ink"
                 >
+                  <option value="hybrid_rerank">Hybrid + Reranker</option>
                   <option value="hybrid">Hybrid (RRF)</option>
                   <option value="semantic">Semantic (FAISS)</option>
-                  <option value="keyword">Keyword (TF-IDF)</option>
+                  <option value="keyword">Keyword (BM25)</option>
                 </select>
               </label>
             </div>
@@ -280,9 +322,8 @@ export function ChatView({
         </div>
 
         <p className="mx-auto mt-2 max-w-3xl text-center text-[11px] text-muted">
-          MediBot is an AI medical reference assistant grounded in{" "}
-          <em>The Gale Encyclopedia of Medicine</em> and clinical knowledge — not a substitute for
-          professional medical advice.
+          MediBot EvidenceLens is a medical reference prototype — not a substitute for professional
+          medical advice, diagnosis, or emergency care.
         </p>
       </form>
     </section>

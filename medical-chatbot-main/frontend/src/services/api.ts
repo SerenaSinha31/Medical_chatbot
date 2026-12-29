@@ -1,6 +1,12 @@
 import type {
+  AttachmentPayload,
   ChatStreamRequest,
+  EvalSummaryResponse,
+  FeedbackRating,
+  FeedbackReason,
   HealthResponse,
+  MetricsResponse,
+  ReportExtractResponse,
   RetrievalMode,
   SearchResponse,
   SSECallbacks,
@@ -31,6 +37,47 @@ export async function searchEncyclopedia(
     );
   }
   return data as SearchResponse;
+}
+
+export async function extractReport(
+  attachment: AttachmentPayload,
+  consentAccepted: boolean,
+  apiKey: string | null,
+  model: string,
+): Promise<ReportExtractResponse> {
+  const response = await fetch("/api/reports/extract", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      attachment,
+      consent_accepted: consentAccepted,
+      api_key: apiKey,
+      model,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : `Report extraction failed (${response.status})`,
+    );
+  }
+  return data as ReportExtractResponse;
+}
+
+export async function deleteReport(reportId: string): Promise<void> {
+  const response = await fetch(`/api/reports/${encodeURIComponent(reportId)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok && response.status !== 404) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : `Failed to delete report (${response.status})`,
+    );
+  }
 }
 
 export async function streamChat(
@@ -79,6 +126,9 @@ export async function streamChat(
     const payload = JSON.parse(dataRaw);
 
     switch (eventType) {
+      case "safety":
+        callbacks.onSafety?.(payload.status ?? "safe", payload.reasons ?? []);
+        break;
       case "status":
         callbacks.onStatus?.(payload.stage ?? "", payload.message ?? "Processing...");
         break;
@@ -86,8 +136,11 @@ export async function streamChat(
         callbacks.onSources?.(
           payload.sources ?? [],
           payload.retrieval_ms ?? 0,
-          payload.retrieval_mode ?? "hybrid",
+          payload.retrieval_mode ?? "hybrid_rerank",
         );
+        break;
+      case "verification":
+        callbacks.onVerification?.(payload);
         break;
       case "token":
         callbacks.onToken?.(payload.text ?? "");
@@ -117,4 +170,44 @@ export async function streamChat(
   if (buffer.trim()) {
     dispatchFrame(buffer);
   }
+}
+
+export async function submitFeedback(
+  messageId: string,
+  rating: FeedbackRating,
+  reason?: FeedbackReason,
+): Promise<void> {
+  const response = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message_id: messageId,
+      rating,
+      reason: reason ?? null,
+    }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : `Feedback submission failed (${response.status})`,
+    );
+  }
+}
+
+export async function fetchEvalSummary(): Promise<EvalSummaryResponse> {
+  const response = await fetch("/api/eval/summary");
+  if (!response.ok) {
+    throw new Error(`Evaluation summary failed (${response.status})`);
+  }
+  return (await response.json()) as EvalSummaryResponse;
+}
+
+export async function fetchMetrics(): Promise<MetricsResponse> {
+  const response = await fetch("/api/metrics");
+  if (!response.ok) {
+    throw new Error(`Metrics fetch failed (${response.status})`);
+  }
+  return (await response.json()) as MetricsResponse;
 }

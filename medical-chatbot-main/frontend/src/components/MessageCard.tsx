@@ -1,8 +1,29 @@
 import { useState } from "react";
-import { Check, Copy, FileText, Image as ImageIcon, Loader2, RefreshCw, Sparkles } from "lucide-react";
-import type { ChatMessage } from "../types/api";
-import { MarkdownBody } from "./MarkdownBody";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  FileSearch,
+  FileText,
+  HeartHandshake,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import type { ChatMessage, FeedbackRating, FeedbackReason } from "../types/api";
+import { MarkdownBody, type CiteClickTarget } from "./MarkdownBody";
 import { SourcesPanel } from "./SourcesPanel";
+
+const DOWN_REASONS: { id: FeedbackReason; label: string }[] = [
+  { id: "inaccurate", label: "Inaccurate" },
+  { id: "missing_citation", label: "Missing citation" },
+  { id: "unclear", label: "Unclear" },
+  { id: "safety_concern", label: "Safety concern" },
+  { id: "other", label: "Other" },
+];
 
 interface MessageCardProps {
   message: ChatMessage;
@@ -10,6 +31,8 @@ interface MessageCardProps {
   isStreaming: boolean;
   onRegenerate: () => void;
   onSelectFollowUp: (question: string) => void;
+  onInspectEvidence?: (message: ChatMessage, target?: CiteClickTarget) => void;
+  onFeedback?: (messageId: string, rating: FeedbackRating, reason?: FeedbackReason) => void;
 }
 
 export function MessageCard({
@@ -18,8 +41,11 @@ export function MessageCard({
   isStreaming,
   onRegenerate,
   onSelectFollowUp,
+  onInspectEvidence,
+  onFeedback,
 }: MessageCardProps) {
   const [copied, setCopied] = useState(false);
+  const [showDownReasons, setShowDownReasons] = useState(false);
 
   const handleCopy = async () => {
     try {
@@ -66,7 +92,42 @@ export function MessageCard({
       >
         M
       </div>
-      <div className="min-w-0 max-w-[min(740px,88%)] flex-1 rounded-2xl rounded-tl-sm border border-line bg-card px-4 py-3.5 shadow-sm">
+      <div
+        className={`min-w-0 max-w-[min(740px,88%)] flex-1 rounded-2xl rounded-tl-sm border px-4 py-3.5 shadow-sm ${
+          message.safetyStatus === "crisis"
+            ? "border-sky-400/50 bg-sky-50/70 dark:bg-sky-950/35"
+            : message.safetyStatus === "urgent_medical"
+              ? "border-danger/50 bg-danger-soft"
+              : "border-line bg-card"
+        }`}
+      >
+        {message.safetyStatus === "crisis" && (
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
+            <HeartHandshake className="h-4 w-4 shrink-0" />
+            <span>Crisis Support (Emergency: 112 · Tele-MANAS: 14416)</span>
+          </div>
+        )}
+        {message.safetyStatus === "urgent_medical" && (
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-danger">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>Emergency Guidance (India: 112)</span>
+          </div>
+        )}
+        {message.safetyStatus === "safe" &&
+          (message.triageStatus === "out_of_scope" ||
+            message.triageStatus === "uncertain" ||
+            message.triageStatus === "triage_error") && (
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>
+                {message.triageStatus === "out_of_scope"
+                  ? "Outside Medical Reference Scope"
+                  : message.triageStatus === "uncertain"
+                    ? "Clarification Needed"
+                    : "Safety Screening Unavailable"}
+              </span>
+            </div>
+          )}
         {message.statusText && (
           <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-subtle px-3 py-1 text-xs font-medium text-muted">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" />
@@ -76,7 +137,11 @@ export function MessageCard({
 
         {message.content && (
           <div className={message.isError ? "text-danger" : ""}>
-            <MarkdownBody content={message.content} />
+            <MarkdownBody
+              content={message.content}
+              sources={message.sources}
+              onCiteClick={(target) => onInspectEvidence?.(message, target)}
+            />
           </div>
         )}
 
@@ -104,11 +169,96 @@ export function MessageCard({
               </button>
             )}
 
+            {((message.sources?.length ?? 0) > 0 || message.verification?.checked) && onInspectEvidence && (
+              <button
+                type="button"
+                onClick={() => onInspectEvidence(message)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand hover:border-brand transition-colors cursor-pointer"
+              >
+                <FileSearch className="h-3 w-3" />
+                <span>Inspect Evidence</span>
+              </button>
+            )}
+
+            {onFeedback && (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Helpful response"
+                  onClick={() => {
+                    setShowDownReasons(false);
+                    onFeedback(message.id, "up", "helpful");
+                  }}
+                  className={`inline-flex items-center rounded-full border px-2 py-1 text-xs transition-colors cursor-pointer ${
+                    message.feedback?.rating === "up"
+                      ? "border-brand bg-brand-soft text-brand"
+                      : "border-line bg-subtle text-muted hover:border-brand hover:text-ink"
+                  }`}
+                >
+                  <ThumbsUp className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Unhelpful response"
+                  onClick={() => {
+                    setShowDownReasons((prev) => !prev);
+                    if (message.feedback?.rating !== "down") {
+                      onFeedback(message.id, "down");
+                    }
+                  }}
+                  className={`inline-flex items-center rounded-full border px-2 py-1 text-xs transition-colors cursor-pointer ${
+                    message.feedback?.rating === "down"
+                      ? "border-danger bg-danger-soft text-danger"
+                      : "border-line bg-subtle text-muted hover:border-danger hover:text-ink"
+                  }`}
+                >
+                  <ThumbsDown className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+
+            {message.verification?.checked &&
+              message.verification.all_claims_supported &&
+              !message.verification.declined && (
+                <span className="rounded-full border border-brand/30 bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand">
+                  {message.verification.label || "Source support checked"}
+                </span>
+              )}
+
+            {message.verification?.declined && (
+              <span className="rounded-full border border-danger/40 bg-danger-soft px-2.5 py-0.5 text-[11px] font-medium text-danger">
+                {message.verification.label || "Declined — insufficient source support"}
+              </span>
+            )}
+
             {typeof message.latencyMs === "number" && (
               <span className="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-[11px] font-mono text-muted">
                 {(message.latencyMs / 1000).toFixed(1)}s
               </span>
             )}
+          </div>
+        )}
+
+        {showDownReasons && onFeedback && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-subtle/60 p-2">
+            <span className="text-[11px] font-medium text-muted">What went wrong?</span>
+            {DOWN_REASONS.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => {
+                  onFeedback(message.id, "down", r.id);
+                  setShowDownReasons(false);
+                }}
+                className={`rounded-full border px-2 py-0.5 text-[11px] transition-colors cursor-pointer ${
+                  message.feedback?.reason === r.id
+                    ? "border-danger bg-danger-soft text-danger"
+                    : "border-line bg-card text-muted hover:border-danger hover:text-ink"
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
           </div>
         )}
 

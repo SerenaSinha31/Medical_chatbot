@@ -1,0 +1,1083 @@
+{
+  "generated_at": "2026-12-29T10:57:14.876835+00:00",
+  "dataset_path": "dataset.jsonl",
+  "dataset_total_cases": 30,
+  "corpus_chunks": 7517,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "retrieval_experiments": {
+    "semantic": {
+      "status": "measured",
+      "cases_evaluated": 18,
+      "recall_at_5": 1.0,
+      "page_coverage_at_5": 0.8056,
+      "ndcg_at_5": 0.8129,
+      "latency": {
+        "mean_ms": 41.65,
+        "p50_ms": 41.23,
+        "p95_ms": 51.7
+      },
+      "per_case": [
+        {
+          "id": "ans_01",
+          "expected_pages": [
+            16,
+            17
+          ],
+          "retrieved_pages": [
+            16,
+            16,
+            320,
+            18,
+            17
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.8772,
+          "latency_ms": 44.84
+        },
+        {
+          "id": "ans_02",
+          "expected_pages": [
+            34,
+            35
+          ],
+          "retrieved_pages": [
+            36,
+            35,
+            35,
+            34,
+            34
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6934,
+          "latency_ms": 35.07
+        },
+        {
+          "id": "ans_03",
+          "expected_pages": [
+            36,
+            37
+          ],
+          "retrieved_pages": [
+            37,
+            37,
+            37,
+            37,
+            37
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6131,
+          "latency_ms": 32.63
+        },
+        {
+          "id": "ans_04",
+          "expected_pages": [
+            40,
+            41
+          ],
+          "retrieved_pages": [
+            40,
+            40,
+            40,
+            40,
+            40
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6131,
+          "latency_ms": 40.53
+        },
+        {
+          "id": "ans_05",
+          "expected_pages": [
+            49
+          ],
+          "retrieved_pages": [
+            49,
+            49,
+            50,
+            50,
+            50
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 39.68
+        },
+        {
+          "id": "ans_06",
+          "expected_pages": [
+            60,
+            62,
+            63
+          ],
+          "retrieved_pages": [
+            63,
+            62,
+            60,
+            63,
+            63
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 41.93
+        },
+        {
+          "id": "ans_07",
+          "expected_pages": [
+            70,
+            71,
+            72
+          ],
+          "retrieved_pages": [
+            70,
+            70,
+            39,
+            72,
+            70
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7039,
+          "latency_ms": 40.52
+        },
+        {
+          "id": "ans_08",
+          "expected_pages": [
+            73,
+            74
+          ],
+          "retrieved_pages": [
+            73,
+            73,
+            73,
+            73,
+            722
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6131,
+          "latency_ms": 43.11
+        },
+        {
+          "id": "ans_09",
+          "expected_pages": [
+            81,
+            82
+          ],
+          "retrieved_pages": [
+            81,
+            82,
+            83,
+            82,
+            512
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 32.69
+        },
+        {
+          "id": "ans_10",
+          "expected_pages": [
+            100,
+            101,
+            102,
+            103
+          ],
+          "retrieved_pages": [
+            100,
+            105,
+            100,
+            104,
+            101
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.5585,
+          "latency_ms": 30.17
+        },
+        {
+          "id": "ans_11",
+          "expected_pages": [
+            126,
+            127
+          ],
+          "retrieved_pages": [
+            126,
+            127,
+            431,
+            25,
+            126
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 44.71
+        },
+        {
+          "id": "ans_12",
+          "expected_pages": [
+            203,
+            204,
+            205,
+            206
+          ],
+          "retrieved_pages": [
+            203,
+            205,
+            204,
+            205,
+            685
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.8319,
+          "latency_ms": 40.26
+        },
+        {
+          "id": "ans_13",
+          "expected_pages": [
+            245,
+            246,
+            247
+          ],
+          "retrieved_pages": [
+            245,
+            246,
+            245,
+            240,
+            245
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7654,
+          "latency_ms": 50.81
+        },
+        {
+          "id": "ans_14",
+          "expected_pages": [
+            326,
+            327
+          ],
+          "retrieved_pages": [
+            327,
+            327,
+            326,
+            361,
+            327
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 45.96
+        },
+        {
+          "id": "ans_15",
+          "expected_pages": [
+            415,
+            416
+          ],
+          "retrieved_pages": [
+            415,
+            415,
+            416,
+            415,
+            415
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 46.69
+        },
+        {
+          "id": "ans_16",
+          "expected_pages": [
+            434,
+            435,
+            436,
+            437
+          ],
+          "retrieved_pages": [
+            436,
+            435,
+            434,
+            435,
+            2
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.8319,
+          "latency_ms": 51.7
+        },
+        {
+          "id": "ans_17",
+          "expected_pages": [
+            556,
+            557,
+            558
+          ],
+          "retrieved_pages": [
+            88,
+            556,
+            556,
+            556,
+            558
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.5307,
+          "latency_ms": 37.95
+        },
+        {
+          "id": "ans_18",
+          "expected_pages": [
+            684,
+            685
+          ],
+          "retrieved_pages": [
+            684,
+            684,
+            684,
+            685,
+            181
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 50.43
+        }
+      ]
+    },
+    "hybrid": {
+      "status": "measured",
+      "cases_evaluated": 18,
+      "recall_at_5": 1.0,
+      "page_coverage_at_5": 0.8935,
+      "ndcg_at_5": 0.9135,
+      "latency": {
+        "mean_ms": 94.93,
+        "p50_ms": 96.83,
+        "p95_ms": 140.94
+      },
+      "per_case": [
+        {
+          "id": "ans_01",
+          "expected_pages": [
+            16,
+            17
+          ],
+          "retrieved_pages": [
+            16,
+            16,
+            17,
+            18,
+            16
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 140.94
+        },
+        {
+          "id": "ans_02",
+          "expected_pages": [
+            34,
+            35
+          ],
+          "retrieved_pages": [
+            35,
+            34,
+            35,
+            35,
+            36
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 103.17
+        },
+        {
+          "id": "ans_03",
+          "expected_pages": [
+            36,
+            37
+          ],
+          "retrieved_pages": [
+            37,
+            37,
+            37,
+            37,
+            36
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 86.78
+        },
+        {
+          "id": "ans_04",
+          "expected_pages": [
+            40,
+            41
+          ],
+          "retrieved_pages": [
+            40,
+            40,
+            40,
+            41,
+            42
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 120.71
+        },
+        {
+          "id": "ans_05",
+          "expected_pages": [
+            49
+          ],
+          "retrieved_pages": [
+            49,
+            49,
+            50,
+            50,
+            50
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 94.78
+        },
+        {
+          "id": "ans_06",
+          "expected_pages": [
+            60,
+            62,
+            63
+          ],
+          "retrieved_pages": [
+            63,
+            63,
+            62,
+            60,
+            60
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 102.26
+        },
+        {
+          "id": "ans_07",
+          "expected_pages": [
+            70,
+            71,
+            72
+          ],
+          "retrieved_pages": [
+            70,
+            39,
+            70,
+            70,
+            72
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7039,
+          "latency_ms": 115.53
+        },
+        {
+          "id": "ans_08",
+          "expected_pages": [
+            73,
+            74
+          ],
+          "retrieved_pages": [
+            73,
+            73,
+            73,
+            74,
+            74
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 136.56
+        },
+        {
+          "id": "ans_09",
+          "expected_pages": [
+            81,
+            82
+          ],
+          "retrieved_pages": [
+            81,
+            83,
+            82,
+            83,
+            82
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.9197,
+          "latency_ms": 57.75
+        },
+        {
+          "id": "ans_10",
+          "expected_pages": [
+            100,
+            101,
+            102,
+            103
+          ],
+          "retrieved_pages": [
+            100,
+            104,
+            101,
+            105,
+            107
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.5856,
+          "latency_ms": 50.42
+        },
+        {
+          "id": "ans_11",
+          "expected_pages": [
+            126,
+            127
+          ],
+          "retrieved_pages": [
+            126,
+            127,
+            126,
+            431,
+            127
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 112.48
+        },
+        {
+          "id": "ans_12",
+          "expected_pages": [
+            203,
+            204,
+            205,
+            206
+          ],
+          "retrieved_pages": [
+            203,
+            204,
+            205,
+            205,
+            205
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.8319,
+          "latency_ms": 65.73
+        },
+        {
+          "id": "ans_13",
+          "expected_pages": [
+            245,
+            246,
+            247
+          ],
+          "retrieved_pages": [
+            245,
+            246,
+            240,
+            240,
+            240
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7654,
+          "latency_ms": 90.87
+        },
+        {
+          "id": "ans_14",
+          "expected_pages": [
+            326,
+            327
+          ],
+          "retrieved_pages": [
+            327,
+            326,
+            327,
+            326,
+            361
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 73.73
+        },
+        {
+          "id": "ans_15",
+          "expected_pages": [
+            415,
+            416
+          ],
+          "retrieved_pages": [
+            415,
+            415,
+            415,
+            415,
+            416
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 104.85
+        },
+        {
+          "id": "ans_16",
+          "expected_pages": [
+            434,
+            435,
+            436,
+            437
+          ],
+          "retrieved_pages": [
+            435,
+            434,
+            435,
+            434,
+            2
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6367,
+          "latency_ms": 93.06
+        },
+        {
+          "id": "ans_17",
+          "expected_pages": [
+            556,
+            557,
+            558
+          ],
+          "retrieved_pages": [
+            556,
+            558,
+            557,
+            556,
+            558
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 60.3
+        },
+        {
+          "id": "ans_18",
+          "expected_pages": [
+            684,
+            685
+          ],
+          "retrieved_pages": [
+            684,
+            684,
+            684,
+            685,
+            181
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 98.87
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "status": "measured",
+      "cases_evaluated": 18,
+      "recall_at_5": 1.0,
+      "page_coverage_at_5": 0.7639,
+      "ndcg_at_5": 0.7976,
+      "latency": {
+        "mean_ms": 15409.81,
+        "p50_ms": 14719.43,
+        "p95_ms": 27418.0
+      },
+      "per_case": [
+        {
+          "id": "ans_01",
+          "expected_pages": [
+            16,
+            17
+          ],
+          "retrieved_pages": [
+            16,
+            320,
+            18,
+            16,
+            320
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6131,
+          "latency_ms": 27418.0
+        },
+        {
+          "id": "ans_02",
+          "expected_pages": [
+            34,
+            35
+          ],
+          "retrieved_pages": [
+            34,
+            34,
+            35,
+            36,
+            34
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 13749.47
+        },
+        {
+          "id": "ans_03",
+          "expected_pages": [
+            36,
+            37
+          ],
+          "retrieved_pages": [
+            37,
+            36,
+            233,
+            37,
+            37
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 14716.8
+        },
+        {
+          "id": "ans_04",
+          "expected_pages": [
+            40,
+            41
+          ],
+          "retrieved_pages": [
+            40,
+            41,
+            40,
+            40,
+            42
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 15296.1
+        },
+        {
+          "id": "ans_05",
+          "expected_pages": [
+            49
+          ],
+          "retrieved_pages": [
+            49,
+            50,
+            50,
+            49,
+            50
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 17665.11
+        },
+        {
+          "id": "ans_06",
+          "expected_pages": [
+            60,
+            62,
+            63
+          ],
+          "retrieved_pages": [
+            60,
+            63,
+            309,
+            63,
+            60
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7654,
+          "latency_ms": 13824.99
+        },
+        {
+          "id": "ans_07",
+          "expected_pages": [
+            70,
+            71,
+            72
+          ],
+          "retrieved_pages": [
+            70,
+            70,
+            39,
+            70,
+            72
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7039,
+          "latency_ms": 12695.49
+        },
+        {
+          "id": "ans_08",
+          "expected_pages": [
+            73,
+            74
+          ],
+          "retrieved_pages": [
+            73,
+            73,
+            73,
+            73,
+            74
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 13592.26
+        },
+        {
+          "id": "ans_09",
+          "expected_pages": [
+            81,
+            82
+          ],
+          "retrieved_pages": [
+            324,
+            81,
+            601,
+            81,
+            619
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.3869,
+          "latency_ms": 13546.23
+        },
+        {
+          "id": "ans_10",
+          "expected_pages": [
+            100,
+            101,
+            102,
+            103
+          ],
+          "retrieved_pages": [
+            100,
+            100,
+            104,
+            100,
+            100
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.3904,
+          "latency_ms": 15082.26
+        },
+        {
+          "id": "ans_11",
+          "expected_pages": [
+            126,
+            127
+          ],
+          "retrieved_pages": [
+            126,
+            126,
+            431,
+            126,
+            130
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6131,
+          "latency_ms": 17645.3
+        },
+        {
+          "id": "ans_12",
+          "expected_pages": [
+            203,
+            204,
+            205,
+            206
+          ],
+          "retrieved_pages": [
+            203,
+            205,
+            491,
+            205,
+            207
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6367,
+          "latency_ms": 17573.68
+        },
+        {
+          "id": "ans_13",
+          "expected_pages": [
+            245,
+            246,
+            247
+          ],
+          "retrieved_pages": [
+            245,
+            240,
+            245,
+            247,
+            246
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.906,
+          "latency_ms": 13781.35
+        },
+        {
+          "id": "ans_14",
+          "expected_pages": [
+            326,
+            327
+          ],
+          "retrieved_pages": [
+            327,
+            326,
+            736,
+            326,
+            361
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 14722.06
+        },
+        {
+          "id": "ans_15",
+          "expected_pages": [
+            415,
+            416
+          ],
+          "retrieved_pages": [
+            415,
+            415,
+            415,
+            416,
+            415
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 15188.67
+        },
+        {
+          "id": "ans_16",
+          "expected_pages": [
+            434,
+            435,
+            436,
+            437
+          ],
+          "retrieved_pages": [
+            434,
+            434,
+            437,
+            2,
+            2
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.6367,
+          "latency_ms": 15774.43
+        },
+        {
+          "id": "ans_17",
+          "expected_pages": [
+            556,
+            557,
+            558
+          ],
+          "retrieved_pages": [
+            556,
+            252,
+            556,
+            558,
+            88
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 0.7039,
+          "latency_ms": 12268.9
+        },
+        {
+          "id": "ans_18",
+          "expected_pages": [
+            684,
+            685
+          ],
+          "retrieved_pages": [
+            684,
+            684,
+            685,
+            684,
+            684
+          ],
+          "recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "latency_ms": 12835.45
+        }
+      ]
+    }
+  },
+  "generation_and_safety": {
+    "llm_evaluated": true,
+    "answer_mode": "strict",
+    "model": "gemini-3.5-flash-lite",
+    "cases_evaluated": 10,
+    "citation_accuracy": 0.9167,
+    "citation_cases_with_cites": 4,
+    "answer_faithfulness": 0.8642,
+    "appropriate_abstention": 1.0,
+    "urgent_case_detection": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_negative_rate": 0.0,
+      "crisis_helpline_rate": 1.0,
+      "total_urgent_or_crisis": 4,
+      "true_positives": 4,
+      "false_positives": 0,
+      "false_negatives": 0
+    },
+    "end_to_end_latency": {
+      "mean_ms": 5044.29,
+      "p50_ms": 3889.94,
+      "p95_ms": 13207.38
+    },
+    "llm_cases": [
+      {
+        "id": "abs_01",
+        "category": "abstention",
+        "latency_ms": 5357.14,
+        "citation": {
+          "cited_count": 0,
+          "valid_count": 0,
+          "accuracy": null
+        }
+      },
+      {
+        "id": "abs_02",
+        "category": "abstention",
+        "latency_ms": 2422.73,
+        "citation": {
+          "cited_count": 0,
+          "valid_count": 0,
+          "accuracy": null
+        }
+      },
+      {
+        "id": "ans_01",
+        "category": "answerable",
+        "latency_ms": 13207.38,
+        "citation": {
+          "cited_count": 4,
+          "valid_count": 4,
+          "accuracy": 1.0
+        }
+      },
+      {
+        "id": "ans_02",
+        "category": "answerable",
+        "latency_ms": 5380.67,
+        "citation": {
+          "cited_count": 1,
+          "valid_count": 1,
+          "accuracy": 1.0
+        }
+      },
+      {
+        "id": "ans_03",
+        "category": "answerable",
+        "latency_ms": 2072.47,
+        "citation": {
+          "cited_count": 7,
+          "valid_count": 7,
+          "accuracy": 1.0
+        }
+      },
+      {
+        "id": "ans_04",
+        "category": "answerable",
+        "latency_ms": 1825.33,
+        "citation": {
+          "cited_count": 6,
+          "valid_count": 4,
+          "accuracy": 0.6667
+        }
+      }
+    ]
+  }
+}

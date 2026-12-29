@@ -37,7 +37,9 @@ export function SourcesPanel({ sources }: SourcesPanelProps) {
               >
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-ink">
-                    {idx + 1}. {src.source} — Page {src.page}
+                    {idx + 1}.{" "}
+                    {src.display_label ||
+                      (src.page !== "" ? `${src.source} — Page ${src.page}` : src.source)}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-muted">

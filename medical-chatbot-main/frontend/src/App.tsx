@@ -1,25 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatView } from "./components/ChatView";
+import { ConsentModal } from "./components/ConsentModal";
+import { EvalDashboardView } from "./components/EvalDashboardView";
+import { EvidencePanel } from "./components/EvidencePanel";
+import type { CiteClickTarget } from "./components/MarkdownBody";
 import { SearchView } from "./components/SearchView";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { useChatSessions } from "./hooks/useChatSessions";
 import { useTheme } from "./hooks/useTheme";
-import { fetchHealth, streamChat } from "./services/api";
+import {
+  deleteReport,
+  extractReport,
+  fetchHealth,
+  streamChat,
+  submitFeedback,
+} from "./services/api";
 import type {
+  ActiveReport,
   AnswerMode,
   AppSettings,
   AttachmentPayload,
   ChatMessage,
+  FeedbackRating,
+  FeedbackReason,
   HealthResponse,
+  LabValueItem,
   RetrievalMode,
   WorkspaceView,
 } from "./types/api";
 
-const STORAGE_SETTINGS_KEY = "medibot_settings_v2";
+const STORAGE_SETTINGS_KEY = "medibot_settings_v3";
 const SESSION_API_KEY = "medibot_session_api_key";
-const MAX_ATTACHMENTS = 3;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
   "image/png",
@@ -40,10 +53,12 @@ function loadSettings(colorScheme: AppSettings["colorScheme"]): AppSettings {
             ? parsed.model
             : "gemini-3.5-flash-lite",
         retrievalMode:
-          parsed.retrievalMode === "semantic" || parsed.retrievalMode === "keyword"
+          parsed.retrievalMode === "semantic" ||
+          parsed.retrievalMode === "keyword" ||
+          parsed.retrievalMode === "hybrid_rerank"
             ? parsed.retrievalMode
             : "hybrid",
-        answerMode: parsed.answerMode === "strict" ? "strict" : "assistant",
+        answerMode: parsed.answerMode === "assistant" ? "assistant" : "strict",
         k: typeof parsed.k === "number" ? parsed.k : 5,
         colorScheme,
       };
@@ -55,7 +70,7 @@ function loadSettings(colorScheme: AppSettings["colorScheme"]): AppSettings {
     provider: "gemini",
     model: "gemini-3.5-flash-lite",
     retrievalMode: "hybrid",
-    answerMode: "assistant",
+    answerMode: "strict",
     k: 5,
     colorScheme,
   };
@@ -90,11 +105,19 @@ export default function App() {
   const [activeView, setActiveView] = useState<WorkspaceView>("chat");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [evidenceTarget, setEvidenceTarget] = useState<{
+    messageId: string;
+    highlightedPage?: number;
+    highlightedSourceIndex?: number;
+  } | null>(null);
   const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<AttachmentPayload[]>([]);
-  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [activeReport, setActiveReport] = useState<ActiveReport | null>(null);
+  const [extractingReport, setExtractingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const filePickerRef = useRef<HTMLInputElement>(null);
 
   const {
     sessions,
@@ -167,58 +190,69 @@ export default function App() {
     [settings, sessionApiKey, persistSettings],
   );
 
-  const handleAddAttachments = useCallback(
-    async (files: FileList) => {
-      setAttachmentError(null);
-      const nextItems: AttachmentPayload[] = [];
-      const currentCount = attachments.length;
-
-      for (const file of Array.from(files)) {
-        if (currentCount + nextItems.length >= MAX_ATTACHMENTS) {
-          setAttachmentError(`Maximum ${MAX_ATTACHMENTS} attachments allowed per message.`);
-          break;
-        }
-        if (!ALLOWED_MIME_TYPES.has(file.type)) {
-          setAttachmentError(`Unsupported file type (${file.name}). Use PNG, JPG, WebP, or PDF.`);
-          continue;
-        }
-        if (file.size > MAX_FILE_BYTES) {
-          setAttachmentError(`${file.name} exceeds the 10 MB size limit.`);
-          continue;
-        }
-        try {
-          const data = await readFileAsBase64(file);
-          nextItems.push({
-            name: file.name,
-            mime_type: file.type as AttachmentPayload["mime_type"],
-            data,
-          });
-        } catch (err) {
-          setAttachmentError(err instanceof Error ? err.message : "Failed to read file.");
-        }
+  const handleReportSelected = useCallback(
+    async (file: File) => {
+      setReportError(null);
+      if (!ALLOWED_MIME_TYPES.has(file.type)) {
+        setReportError(`Unsupported file type (${file.name}). Use PNG, JPG, WebP, or PDF.`);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        setReportError(`${file.name} exceeds the 10 MB size limit.`);
+        return;
       }
 
-      if (nextItems.length > 0) {
-        setAttachments((prev) => [...prev, ...nextItems].slice(0, MAX_ATTACHMENTS));
+      setExtractingReport(true);
+      try {
+        const data = await readFileAsBase64(file);
+        const attachment: AttachmentPayload = {
+          name: file.name,
+          mime_type: file.type as AttachmentPayload["mime_type"],
+          data,
+        };
+        const extracted = await extractReport(
+          attachment,
+          true,
+          sessionApiKey || null,
+          settings.model,
+        );
+        setActiveReport({
+          report_id: extracted.report_id,
+          filename: extracted.filename,
+          summary: extracted.summary,
+          values: extracted.values,
+          confirmed: false,
+        });
+      } catch (err) {
+        setReportError(err instanceof Error ? err.message : "Failed to extract report.");
+      } finally {
+        setExtractingReport(false);
       }
     },
-    [attachments.length],
+    [sessionApiKey, settings.model],
   );
 
-  const handleRemoveAttachment = useCallback((index: number) => {
-    setAttachments((prev) => prev.filter((_, idx) => idx !== index));
-    setAttachmentError(null);
-  }, []);
+  const handleDeleteReport = useCallback(async () => {
+    if (!activeReport) return;
+    const id = activeReport.report_id;
+    setActiveReport(null);
+    setReportError(null);
+    try {
+      await deleteReport(id);
+    } catch {
+      // Ignore if already expired
+    }
+  }, [activeReport]);
 
   const sendQuestion = useCallback(
     async (overrideText?: string) => {
       if (isStreaming || !activeSession) return;
-      const activeAttachments = overrideText ? [] : attachments;
+      const reportForTurn = !overrideText && activeReport?.confirmed ? activeReport : null;
       const rawText = (overrideText ?? draft).trim();
-      if (!rawText && activeAttachments.length === 0) return;
+      if (!rawText && !reportForTurn) return;
 
       const question =
-        rawText || "Please analyze and explain this attached medical document or image.";
+        rawText || `Please review and explain the confirmed values from ${reportForTurn?.filename}.`;
 
       const sessionId = activeSession.id;
       const priorHistory = activeSession.messages
@@ -236,7 +270,9 @@ export default function App() {
         id: `u_${Date.now()}`,
         role: "user",
         content: question,
-        attachments: activeAttachments.map((a) => ({ name: a.name, mime_type: a.mime_type })),
+        attachments: reportForTurn
+          ? [{ name: `${reportForTurn.filename} (confirmed)`, mime_type: "application/pdf" }]
+          : undefined,
       };
       const assistantId = `a_${Date.now()}`;
       const assistantPlaceholder: ChatMessage = {
@@ -245,8 +281,8 @@ export default function App() {
         content: "",
         sources: [],
         followUps: [],
-        statusText: activeAttachments.length
-          ? "Analyzing attached file(s) & searching medical reference…"
+        statusText: reportForTurn
+          ? "Running safety recheck & searching medical reference…"
           : "Searching medical encyclopedia…",
         latencyMs: null,
       };
@@ -259,8 +295,7 @@ export default function App() {
 
       if (!overrideText) {
         setDraft("");
-        setAttachments([]);
-        setAttachmentError(null);
+        setReportError(null);
       }
 
       const controller = new AbortController();
@@ -278,9 +313,18 @@ export default function App() {
             k: settings.k,
             retrieval_mode: settings.retrievalMode,
             answer_mode: settings.answerMode,
-            attachments: activeAttachments,
+            consent_accepted: Boolean(reportForTurn),
+            report_id: reportForTurn?.report_id ?? null,
+            confirmed_report_values: reportForTurn?.values ?? [],
           },
           {
+            onSafety: (status) => {
+              updateSessionMessages(sessionId, (msgs) =>
+                msgs.map((m) =>
+                  m.id === assistantId ? { ...m, safetyStatus: status, statusText: null } : m,
+                ),
+              );
+            },
             onStatus: (_stage, msg) => {
               updateSessionMessages(sessionId, (msgs) =>
                 msgs.map((m) => (m.id === assistantId ? { ...m, statusText: msg } : m)),
@@ -289,6 +333,11 @@ export default function App() {
             onSources: (sources) => {
               updateSessionMessages(sessionId, (msgs) =>
                 msgs.map((m) => (m.id === assistantId ? { ...m, sources } : m)),
+              );
+            },
+            onVerification: (verification) => {
+              updateSessionMessages(sessionId, (msgs) =>
+                msgs.map((m) => (m.id === assistantId ? { ...m, verification } : m)),
               );
             },
             onToken: (text) => {
@@ -307,6 +356,8 @@ export default function App() {
                     ? {
                         ...m,
                         statusText: null,
+                        safetyStatus: meta.safety_status ?? m.safetyStatus,
+                        triageStatus: meta.triage_status ?? m.triageStatus,
                         latencyMs: meta.latency_ms,
                         followUps: meta.follow_ups,
                       }
@@ -345,7 +396,7 @@ export default function App() {
     [
       isStreaming,
       activeSession,
-      attachments,
+      activeReport,
       draft,
       settings,
       sessionApiKey,
@@ -364,6 +415,36 @@ export default function App() {
       void sendQuestion(lastUser.content);
     }, 0);
   }, [isStreaming, activeSession, updateSessionMessages, sendQuestion]);
+
+  const handleInspectEvidence = useCallback((message: ChatMessage, target?: CiteClickTarget) => {
+    setEvidenceTarget({
+      messageId: message.id,
+      highlightedPage: target?.page,
+      highlightedSourceIndex: target?.sourceIndex,
+    });
+  }, []);
+
+  const handleFeedback = useCallback(
+    async (messageId: string, rating: FeedbackRating, reason?: FeedbackReason) => {
+      if (!activeSession) return;
+      updateSessionMessages(activeSession.id, (msgs) =>
+        msgs.map((m) =>
+          m.id === messageId ? { ...m, feedback: { rating, reason } } : m,
+        ),
+      );
+      try {
+        await submitFeedback(messageId, rating, reason);
+      } catch {
+        // Non-blocking telemetry failure
+      }
+    },
+    [activeSession, updateSessionMessages],
+  );
+
+  const inspectedMessage =
+    evidenceTarget && activeSession
+      ? activeSession.messages.find((m) => m.id === evidenceTarget.messageId) ?? null
+      : null;
 
   return (
     <div className="grid h-dvh grid-cols-1 overflow-hidden lg:grid-cols-[288px_1fr]">
@@ -390,36 +471,85 @@ export default function App() {
           model={settings.model}
           retrievalMode={settings.retrievalMode}
           answerMode={settings.answerMode}
+          health={health}
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
         {activeView === "chat" ? (
-          <ChatView
-            messages={activeSession?.messages ?? []}
-            draft={draft}
-            onDraftChange={setDraft}
-            retrievalMode={settings.retrievalMode}
-            onRetrievalModeChange={handleRetrievalModeChange}
-            answerMode={settings.answerMode}
-            onAnswerModeChange={handleAnswerModeChange}
-            attachments={attachments}
-            onAddAttachments={(files) => void handleAddAttachments(files)}
-            onRemoveAttachment={handleRemoveAttachment}
-            attachmentError={attachmentError}
-            isStreaming={isStreaming}
-            onSend={(text) => void sendQuestion(text)}
-            onStop={() => abortRef.current?.abort()}
-            onRegenerate={handleRegenerate}
-          />
-        ) : (
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            <ChatView
+              messages={activeSession?.messages ?? []}
+              draft={draft}
+              onDraftChange={setDraft}
+              retrievalMode={settings.retrievalMode}
+              onRetrievalModeChange={handleRetrievalModeChange}
+              answerMode={settings.answerMode}
+              onAnswerModeChange={handleAnswerModeChange}
+              activeReport={activeReport}
+              extractingReport={extractingReport}
+              reportError={reportError}
+              onRequestUpload={() => setConsentOpen(true)}
+              onUpdateReportValues={(values: LabValueItem[]) =>
+                setActiveReport((prev) => (prev ? { ...prev, values } : null))
+              }
+              onToggleReportConfirm={(confirmed: boolean) =>
+                setActiveReport((prev) => (prev ? { ...prev, confirmed } : null))
+              }
+              onDeleteReport={() => void handleDeleteReport()}
+              isStreaming={isStreaming}
+              health={health}
+              onSend={(text) => void sendQuestion(text)}
+              onStop={() => abortRef.current?.abort()}
+              onRegenerate={handleRegenerate}
+              onInspectEvidence={handleInspectEvidence}
+              onFeedback={(msgId, rating, reason) => void handleFeedback(msgId, rating, reason)}
+            />
+            <EvidencePanel
+              message={inspectedMessage}
+              highlightedPage={evidenceTarget?.highlightedPage}
+              highlightedSourceIndex={evidenceTarget?.highlightedSourceIndex}
+              onSelectPage={(page) =>
+                setEvidenceTarget((prev) =>
+                  prev ? { ...prev, highlightedPage: page, highlightedSourceIndex: undefined } : null,
+                )
+              }
+              onClose={() => setEvidenceTarget(null)}
+            />
+          </div>
+        ) : activeView === "search" ? (
           <SearchView
             onAskAboutPassage={(promptText) => {
               setActiveView("chat");
               setDraft(promptText);
             }}
           />
+        ) : (
+          <EvalDashboardView />
         )}
       </main>
+
+      <input
+        ref={filePickerRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,application/pdf"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            void handleReportSelected(file);
+            e.target.value = "";
+          }
+        }}
+      />
+
+      <ConsentModal
+        open={consentOpen}
+        onCancel={() => setConsentOpen(false)}
+        onAccept={() => {
+          setConsentOpen(false);
+          filePickerRef.current?.click();
+        }}
+      />
 
       <SettingsDialog
         open={settingsOpen}

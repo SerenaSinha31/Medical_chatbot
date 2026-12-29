@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-12-29T12:09:14.084161+00:00",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "bm25_index_file": "bm25_index.pkl",
+  "chunk_count": 7656,
+  "sources": [
+    {
+      "source_id": "who_guidelines",
+      "title": "WHO Clinical Guidelines",
+      "licence": "CC BY-NC-SA 3.0 IGO",
+      "url": "https://www.who.int/publications/guidelines",
+      "publication_date": "2024",
+      "file_count": 7,
+      "file_hashes": {
+        "data/sources/who/anaemia.md": "741470402bca9fc8c9bebba1954220ccfb7ce74cfe1682515146c8fd0a3b5534",
+        "data/sources/who/asthma.md": "b12ec49a4cabcab4c85ea393ae498e33a756a8ac0e50611ea7f3943a4bfb4d03",
+        "data/sources/who/cardiovascular_diseases_cvds.md": "f8582d2e4cec2c635b44cf044ca7f5fe74d8788c9f8208c59749e99a3c6c29ba",
+        "data/sources/who/diabetes.md": "14f97bc612bd7c66908255234cf937e340438ac48167fc7bc4985207625ed0ca",
+        "data/sources/who/hypertension.md": "b9f94c7009f99df234ac458f1c74805762e9a34cb3bf324b7e8f532ee5d23b61",
+        "data/sources/who/suicide.md": "f6de5898434ef539dcc59af788e4090838045b478d98836201bf65072bdc45fc",
+        "data/sources/who/tuberculosis.md": "6ab3184e386faf8d2122b7693b313d1109df0a2b2cdae80f5695c7a1cf43b2ad"
+      },
+      "chunk_count": 163
+    },
+    {
+      "source_id": "icmr_guidelines",
+      "title": "ICMR Standard Treatment Workflows",
+      "licence": "Open Government / Educational Reference",
+      "url": "https://www.icmr.gov.in",
+      "publication_date": "2024",
+      "file_count": 0,
+      "file_hashes": {},
+      "chunk_count": 0
+    },
+    {
+      "source_id": "medlineplus_topics",
+      "title": "MedlinePlus Health Topics",
+      "licence": "Public Domain (NLM/NIH)",
+      "url": "https://medlineplus.gov",
+      "publication_date": "2025",
+      "file_count": 26,
+      "file_hashes": {
+        "data/sources/medlineplus/abdominal_pain.md": "ef41ad4fef3f7f8f9d11eba1e070ab5f27c3b5e7c534344b0ff9bd4e7059dfaf",
+        "data/sources/medlineplus/anemia.md": "9bde2aaadfd7872f179e16d1ef31924e640b9a9e67f5bdac1175e4688b625c54",
+        "data/sources/medlineplus/anxiety.md": "4601717b06b1f4ec41f4d70f34994ee28e0e8fd46caa8ebe299fc18e39802ad3",
+        "data/sources/medlineplus/asthma.md": "d709b1603ca4246f9fe29b88f350511ef07e87527613a5a7044fe14989b80e8a",
+        "data/sources/medlineplus/chest_pain.md": "979a6bb33371c6aa15747c6028fcaa02d3c0d5bd8aacbeb6e69b62bcca719bfe",
+        "data/sources/medlineplus/cough.md": "c6bfff7d8ea3846c3e72c66523c2357c394d94d898d622a5c85114d8f0fc9f25",
+        "data/sources/medlineplus/depression.md": "2027df6bcc49ba1117ad851a201e9d15bfd12789b43fdbc57d377cb522130f0a",
+        "data/sources/medlineplus/diabetes.md": "468e3804f217d0da5783f24bfc8ebef9496f5af6f1aaf753041eb7bd3730aeaf",
+        "data/sources/medlineplus/dizziness_and_vertigo.md": "c4d31fe9a54237b518cc40ffd73034e07a604ce58ee85a91e1eb2afb31e860c2",
+        "data/sources/medlineplus/exercise_and_physical_fitness.md": "3a53df8db34df4d4b08a008a9246b7933b0acfff8facff41545ee2281a6c8393",
+        "data/sources/medlineplus/fever.md": "0778e4310fa6841caffb7934583d948eb72d7548c0a7949ce08ad78bcb4e75dd",
+        "data/sources/medlineplus/gerd.md": "cf2e9278335388c549596fb3411e202592f0ec47eedb47b39a84f3bdef918514",
+        "data/sources/medlineplus/headache.md": "fc006ab927738653b05909f682fdd69158c2b8a142136bf9f59647a06f20789e",
+        "data/sources/medlineplus/healthy_sleep.md": "f5447743053dd34086a05443de17b1ae65473da0e80185ae73372012afec96ab",
+        "data/sources/medlineplus/heart_attack.md": "4dc45d7e5df25f1e575a549176839c1d1ee660e9f5474e8178a3419d99663a21",
+        "data/sources/medlineplus/high_blood_pressure.md": "a530fc9dc7838f5933f196b430e69f1a0a0a960b575c8b8d93414a4e11588872",
+        "data/sources/medlineplus/insomnia.md": "8b5c5c1fa63cccd07b7f3cbeea377a23f719d254fb31324a52fcc3b0b1ab7a49",
+        "data/sources/medlineplus/migraine.md": "296db5b37a6ad933f21f77ce32e50fb5b1183329bd1717c3d47a1d3c2030940b",
+        "data/sources/medlineplus/nutrition.md": "660374d860b60d0fc1102d14666172a03b1cdce16588f9b2d99e9ca3f7252768",
+        "data/sources/medlineplus/pneumonia.md": "60f6d4985929e8b0ebf0b40067776e2997c2b5e2c4508cc144bc8acbc6f6d14a",
+        "data/sources/medlineplus/shortness_of_breath.md": "5a0f88eed5a60cd39b9cdbfe05724329cdc4b9406772df000375059054a61b8d",
+        "data/sources/medlineplus/sprains_and_strains.md": "c9a72c923491e7e4b7e5400b7f551483f8cd78107686b8dc303324c04433556a",
+        "data/sources/medlineplus/stress.md": "cae1b46ff1aca613e6029a54f5a7844844b8067162b52f80fe59e4f91577f232",
+        "data/sources/medlineplus/stroke.md": "4ed529fc3c423c9b35489d1657a7cb8f32da0cc7c9ba111a294861bec64a0a44",
+        "data/sources/medlineplus/thyroid_diseases.md": "ddc097eabfde96e525b68487f0e346248254426ff724332686332a4bd6b2a5a4",
+        "data/sources/medlineplus/tuberculosis.md": "b80b0acfc4be5938c998cb29f2dfd23519783a2ffdfa8240a60777fee89bb6ff"
+      },
+      "chunk_count": 265
+    },
+    {
+      "source_id": "pmc_open_access",
+      "title": "PubMed Central Open Access Reviews",
+      "licence": "CC BY 4.0",
+      "url": "https://pmc.ncbi.nlm.nih.gov",
+      "publication_date": "2025",
+      "file_count": 5,
+      "file_hashes": {
+        "data/sources/pmc/asthma_PMC13898929.md": "71a3d973589f1d386b47a018d016816a1ae4912a943df82708c9e8c2e58e1b3f",
+        "data/sources/pmc/hypertension_PMC13800615.md": "71a145851c9785f0b9b3d3498639da977c14b6b479b7ba49cc7dd02635a4b813",
+        "data/sources/pmc/hypothyroidism_PMC13871086.md": "4b524058794518ebf9494c2cd118426374fe2e4d233cf575882f00d40ff6e7ff",
+        "data/sources/pmc/pneumonia_PMC13883249.md": "9a9abfa9b38e364188bb33c723640565b5a2fe7f8fc37f4ad70cb5b750025a31",
+        "data/sources/pmc/type2_diabetes_PMC13895367.md": "992ac40741e952541a96decd498964f119a3a976f9276e2d65edc97f154815fb"
+      },
+      "chunk_count": 149
+    },
+    {
+      "source_id": "gale_encyclopedia",
+      "title": "The Gale Encyclopedia of Medicine (2nd Ed.)",
+      "licence": "Educational Prototype / Background Reference",
+      "url": "https://www.gale.com",
+      "publication_date": "2002",
+      "file_count": 1,
+      "file_hashes": {
+        "data/The_GALE_ENCYCLOPEDIA_of_MEDICINE_SECOND.pdf": "1b2e1ac7a12e3f9a97bbd997972f27cb13786de256de83627a51e69d09208973"
+      },
+      "chunk_count": 7079
+    }
+  ]
+}
